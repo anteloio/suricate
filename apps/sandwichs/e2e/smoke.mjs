@@ -2,7 +2,8 @@
 // runs in a phone viewport: the app is only used on phones (customers and Bruno alike).
 // Usage: start the app (npm run dev), then: BASE_URL=http://localhost:3000 ADMIN_PASSWORD=admin node e2e/smoke.mjs
 // Opens the next delivery day as Bruno, places an order as a customer, marks it delivered, then
-// Bruno installs the admin app and shares the site's QR code.
+// Bruno installs the admin app and shares the site's QR code, edits the food truck menu, and uses
+// the food truck's till on a tablet (and losing the network once it's open).
 //
 // RECORD_DIR=/some/dir  films the scenes as narrated videos (slower actions, visible cursor and
 //                       click highlights, a title card): one RECORD_DIR/NN-scene-title.mp4 per
@@ -483,6 +484,84 @@ try {
   if ((await desk.getByRole('button', { name: 'Partager' }).count()) !== 0)
     throw new Error('Partager should be hidden where files cannot be shared')
   step('Partager hidden on a computer')
+
+  // --- The food truck ---
+  await bruno.goto(`${BASE}/admin`)
+  await scene(
+    bruno,
+    'Bruno modifie le menu du food truck',
+    'Admin → Food truck : prix et ingrédients, enregistrés tout seuls',
+    async () => {
+      await bruno.getByRole('button', { name: 'Ouvrir le menu' }).click()
+      await bruno.getByRole('link', { name: 'Food truck' }).click()
+      await bruno.waitForURL('**/admin/foodtruck')
+      const card = bruno.locator('form.card', { has: bruno.locator('input[name=name][value="Burger du Moment"]') })
+      await card.scrollIntoViewIfNeeded()
+      await type(card.locator('input[name=price]'), '11,50')
+      await card.locator('input[name=price]').blur()
+      await bruno.getByText('Enregistré').first().waitFor()
+      await type(card.locator('input[name=ingredients]'), 'Sauce Suricate, Haché de Boeuf, Chèvre, Miel, Salade')
+      await card.locator('input[name=ingredients]').blur()
+      await bruno.getByText('Enregistré').first().waitFor()
+      await type(card.locator('input[name=ingredients]'), 'Un ingrédient bien trop long')
+      await card.locator('input[name=ingredients]').blur()
+      await bruno.getByText('caractères maximum (ticket)').first().waitFor()
+      if (filming) await bruno.waitForTimeout(2000)
+      step('food truck menu edited in the admin (16 characters max)')
+    }
+  )
+
+  // The till runs on the truck's tablet, in landscape.
+  const tabletCtx = await browser.newContext({ viewport: { width: 1280, height: 800 }, hasTouch: true })
+  await hideDevBadge(tabletCtx)
+  const till = await tabletCtx.newPage()
+  till.on('dialog', (d) => d.accept('Léa'))
+  await till.goto(`${BASE}/foodtruck`)
+  await till.waitForURL('**/admin/login?next=%2Ffoodtruck')
+  await scene(
+    till,
+    'La caisse du food truck',
+    'Sur la tablette : commande, formule, ticket ; et ça continue sans réseau',
+    async () => {
+      await type(till.locator('input[name=password]'), PASSWORD)
+      await till.getByRole('button', { name: 'Se connecter' }).click()
+      await till.waitForURL('**/foodtruck')
+      for (const name of ['Burger du Moment', 'Frites Fraîches', 'Coca Cola'])
+        await till.getByRole('button', { name, exact: true }).click()
+      await till.getByRole('checkbox', { name: 'Miel' }).uncheck()
+      await till.getByRole('button', { name: 'Client' }).click()
+      await till.getByRole('button', { name: 'CB', exact: true }).click()
+      // 11,50 + 3,50 + 2,00 = 17,00 → formule at 14,50.
+      await till.getByText('-2,50 €').waitFor()
+      await shot(till, 'foodtruck-till')
+      const [preview] = await Promise.all([
+        till.waitForEvent('popup'),
+        till.getByRole('button', { name: 'Imprimer' }).click(),
+      ])
+      const ticket = await preview.locator('pre').innerText()
+      await preview.close()
+      for (const expected of ['LÉA', 'Burger du Moment', '[ ] Miel', 'Remise formule', 'Paiement: CB'])
+        if (!ticket.includes(expected)) throw new Error(`ticket without "${expected}":\n${ticket}`)
+      step('till: formule applied, ticket printed')
+
+      // The 4G drops: once loaded, the till needs no network. The logo clears the order.
+      await tabletCtx.setOffline(true)
+      await till.getByText('Hors ligne').waitFor()
+      await till.getByRole('button', { name: 'Nouvelle commande' }).first().click()
+      await till.getByRole('button', { name: 'Burger du Moment', exact: true }).click()
+      await till.getByText('11,50 €').first().waitFor()
+      const [offlinePreview] = await Promise.all([
+        till.waitForEvent('popup'),
+        till.getByRole('button', { name: 'Imprimer' }).click(),
+      ])
+      if (!(await offlinePreview.locator('pre').innerText()).includes('Burger du Moment'))
+        throw new Error('no ticket offline')
+      await offlinePreview.close()
+      if (filming) await till.waitForTimeout(2000)
+      await tabletCtx.setOffline(false)
+      step('till keeps working offline')
+    }
+  )
   console.log('\nAll good.')
 } catch (err) {
   console.error('\n✗ Smoke test failed:', err.message)

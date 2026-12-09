@@ -33,7 +33,7 @@ export function SiteHeader() {
     return () => window.removeEventListener('hashchange', read)
   }, [pathname])
 
-  if (pathname.startsWith('/admin')) return null
+  if (pathname.startsWith('/admin') || pathname.startsWith('/foodtruck')) return null
   const onMenu = pathname === '/'
   const onHistory = pathname === '/mes-commandes'
   const onCart = onMenu && hash === 'panier'

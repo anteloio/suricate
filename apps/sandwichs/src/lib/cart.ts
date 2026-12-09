@@ -69,7 +69,7 @@ type Unit = { product: MenuProduct; variant: string | null }
  * automatically, as many times as it saves money: a cheap sandwich (e.g. the jambon beurre) whose
  * pair costs less than the formule simply stays at its own price.
  *
- * Same greedy rule as the food truck (apps/foodtruck/src/models/order.js, getBestPossiblePrice):
+ * Same greedy rule as the food truck's till (src/lib/foodtruck.ts, ticketAmounts):
  * repeatedly take the most expensive remaining item of each part of the formule and apply it
  * while it is cheaper than buying them separately. With a single kind of formule this is also the
  * best possible price: the k most expensive pairs maximize the savings for any number k of formules,

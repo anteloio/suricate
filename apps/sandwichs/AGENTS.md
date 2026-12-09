@@ -11,8 +11,8 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 ## Project notes (sandwichs)
 
 - Read `README.md` first. UI text is in **French**; code and comments in English.
-- This app is NOT an npm workspace of the repo root, on purpose: Bruno's `GENERER.sh` runs
-  `npm install` at the root and must not install Next.js. Run npm commands inside `apps/sandwichs`.
+- Run npm commands inside `apps/sandwichs` (the repo root has no dependencies on purpose: Bruno's
+  old `GENERER.sh` may still run `npm install` there, see the root AGENTS.md).
 - `cacheComponents` is off on purpose; pages are `force-dynamic` and always read fresh data.
 - All date/time rules use Europe/Paris (`src/lib/time.ts`); the server runs in UTC.
 - Prices are integer cents. `src/lib/cart.ts` (`priceCart`, which also detects formules) is the single source of truth for
@@ -25,10 +25,15 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 - The database schema lives in `drizzle/` migrations. Never edit a migration that has run in
   production; change `src/lib/db/schema.ts` and add a new one with `npm run db:generate`.
 
-## Phones only
+## Phones only (except the food truck's till)
 
 The customer site and the admin are only used on phones. Design for a phone screen; the e2e flow
 and the demo videos run in a phone viewport (390×844).
+
+The food truck's till `/foodtruck` is the exception: it runs on an Android tablet in the truck and
+prints on a Bluetooth thermal printer through the RawBT app (`src/lib/foodtruck.ts` builds the
+ticket). Once loaded it must keep working without network: no reload, no server call (no
+service worker either: the user chose to keep it simple; it needs network to open). Nothing is saved on the server; the printed ticket is the record.
 
 ## Show visual changes as a video
 
@@ -46,6 +51,16 @@ admin, WhatsApp message), film the scene that shows it and show only that video 
    (`![Demo](/abs/path/.data/demo/09-....mp4)`) and say in a few words what it shows. Check a
    few frames yourself first (e.g.
    `ffmpeg -i video.mp4 -vf fps=1/2,scale=200:-1,tile=6x2 -frames:v 1 sheet.png`).
+
+## Gotchas (problems already hit, with their workaround)
+
+- **No system ffmpeg**: the demo keeps the scene as `.webm` (it says so) and the video still
+  plays in the chat. Playwright's own ffmpeg (`~/.cache/ms-playwright/ffmpeg-*/ffmpeg-linux`) can't
+  make mp4 (no x264) but can extract frames to check: `ffmpeg-linux -ss 5 -i scene.webm -frames:v 1 f.png`.
+- **Stopping a server**: never `pkill -f <pattern>`, it can match and kill your own shell. Find the
+  PID with `ss -ltnp | grep :3100` and `kill <pid>`.
+- **Testing a production build** (`npm run build && npm start`): set `ADMIN_PASSWORD` and
+  `SESSION_SECRET` in the environment, or login fails.
 
 ## Online payments (SumUp)
 

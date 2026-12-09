@@ -7,7 +7,7 @@ when they order.
 - **Customer site** `/`: menu with a +/− counter on every item (Uber Eats style); the formule
   (any sandwich + drink at the formule price) is applied automatically, as many times as it saves
   money, by `priceCart` in `src/lib/cart.ts` (same greedy rule as the food truck's
-  `apps/foodtruck/src/models/order.js`, recomputed by the server on every order). Then first name,
+  till, `src/lib/foodtruck.ts`, recomputed by the server on every order). Then first name,
   phone, a delivery point picked from a list, then payment. Confirmation page `/commande/<code>`.
 - **Order numbers** (`src/lib/order-number.ts`): delivery day + sequence of that day,
   `20261127-001`, given when the order is paid (no gaps in Bruno's list). URLs and "Mes commandes"
@@ -29,6 +29,17 @@ when they order.
   `/qr/affiche` is a portrait poster (logo, QR, cutoff, address). The admin page `/admin/qr`
   shows the poster with a "Partager" button that opens the phone's share sheet; the button is
   hidden where the browser can't share files (a computer).
+- **Food truck till** `/foodtruck` (admin login; after the login it comes back to the till): the
+  point of sale of Bruno's burger food truck, on an Android tablet. Tap items, untick ingredients,
+  pick the payment (CB, TR, Espèces), optional 10% off, "Imprimer" prints the ticket on the
+  Bluetooth thermal printer through the RawBT app (on a computer: a preview tab). The formule
+  (burger + accompagnement + boisson) applies by itself when it lowers the price. Its menu is the
+  `foodtruck_items` table and the formule price `settings.foodtruck_formula_price_cents`, edited in
+  `/admin/foodtruck` (names and ingredients: 16 characters max, to fit the ticket). Nothing is saved:
+  the ticket is the record. Once loaded it never reloads or calls the server, so it keeps working
+  without network ("Hors ligne" shows); it needs network to open. Tapping the logo, like "Nouvelle
+  commande", clears the order. The menu is fresh each time the page opens. It is an installable app too, "Suricate Caisse"
+  (`public/foodtruck-app/manifest.webmanifest`, scope `/foodtruck`).
 - **Two installable apps**, same icon, separate manifests and service workers, and each its own banner
   (Android/Chrome: one tap; iPhone Safari: explains Share → home screen) and dismissal key:
   - **Suricate Pro** (Bruno): `/admin`, manifest `public/admin-app/manifest.webmanifest` (scope `/admin`),
@@ -71,7 +82,8 @@ Live at **https://suricate.vercel.app** (Vercel team `mdless`, project `suricate
 `fra1`).
 
 - Project root directory: `apps/sandwichs`. `vercel.json` skips builds when a commit doesn't
-  touch this folder (e.g. Bruno's food truck menu updates).
+  touch this folder. "Ignored Build Step" is set to "Only build production" in the project settings
+  (no preview deployments).
 - Database: Neon project `suricate-sandwichs` (`aws-eu-central-1`, Frankfurt), pooled
   connection string in the `DATABASE_URL` production variable. Migrations run at build time.
 - Environment variables (production): `DATABASE_URL`, `ADMIN_PASSWORD`, `SESSION_SECRET`,

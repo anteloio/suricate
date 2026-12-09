@@ -8,13 +8,17 @@ import {
   CATEGORIES,
   db,
   deliveryPoints,
+  FOODTRUCK_SECTIONS,
+  foodtruckItems,
   ORDER_STATUSES,
   products,
   serviceDays,
   settings,
   type Category,
+  type FoodtruckSection,
   type OrderStatus,
 } from '@/lib/db'
+import { FOODTRUCK_MAX_CHARS } from '@/lib/foodtruck'
 import { deliveryPointSlug } from '@/lib/delivery-points'
 import { parseEuros } from '@/lib/money'
 import { setOrderStatus } from '@/lib/orders'
@@ -26,7 +30,9 @@ export async function login(_: FormState, formData: FormData): Promise<FormState
     return { error: 'Mot de passe incorrect.' }
   }
   await startSession()
-  redirect('/admin')
+  // Back to the page that asked for the login (e.g. the food truck's /foodtruck), never off-site.
+  const next = String(formData.get('next') ?? '')
+  redirect(/^\/(?![/\\])/.test(next) ? next : '/admin')
 }
 
 export async function logout() {
@@ -138,4 +144,46 @@ export async function saveDeliveryPoint(_: FormState, formData: FormData): Promi
   }
   revalidatePath('/', 'layout')
   return { ok: id ? 'Enregistré' : 'Point ajouté' }
+}
+
+export async function saveFoodtruckItem(_: FormState, formData: FormData): Promise<FormState> {
+  await requireAdmin()
+  const name = String(formData.get('name') ?? '').trim()
+  const section = String(formData.get('section')) as FoodtruckSection
+  const priceCents = parseEuros(String(formData.get('price') ?? ''))
+  const ingredients = String(formData.get('ingredients') ?? '')
+    .split(',')
+    .map((v) => v.trim())
+    .filter(Boolean)
+  if (!name) return { error: 'Le nom est obligatoire.' }
+  if (!FOODTRUCK_SECTIONS.includes(section)) return { error: 'Catégorie invalide.' }
+  if (priceCents === null) return { error: 'Prix invalide (ex : 10,50).' }
+  const tooLong = [name, ...ingredients].filter((n) => n.length > FOODTRUCK_MAX_CHARS)
+  if (tooLong.length) {
+    return { error: `${FOODTRUCK_MAX_CHARS} caractères maximum (ticket) : « ${tooLong.join(' », « ')} »` }
+  }
+  const values = {
+    name,
+    section,
+    priceCents,
+    ingredients,
+    active: formData.get('active') === 'on',
+    position: Number(formData.get('position') ?? 0) || 0,
+  }
+  const d = await db()
+  const id = Number(formData.get('id'))
+  if (id) await d.update(foodtruckItems).set(values).where(eq(foodtruckItems.id, id))
+  else await d.insert(foodtruckItems).values(values)
+  revalidatePath('/', 'layout')
+  return { ok: id ? 'Enregistré' : 'Produit ajouté' }
+}
+
+export async function saveFoodtruckFormula(_: FormState, formData: FormData): Promise<FormState> {
+  await requireAdmin()
+  const priceCents = parseEuros(String(formData.get('formulaPrice') ?? ''))
+  if (priceCents === null) return { error: 'Prix invalide (ex : 14,50).' }
+  const d = await db()
+  await d.update(settings).set({ foodtruckFormulaPriceCents: priceCents }).where(eq(settings.id, 1))
+  revalidatePath('/', 'layout')
+  return { ok: 'Enregistré' }
 }

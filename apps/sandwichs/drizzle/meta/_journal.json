@@ -36,6 +36,13 @@
       "when": 1795714750398,
       "tag": "0004_delivery_points_table",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1796707094089,
+      "tag": "0005_foodtruck",
+      "breakpoints": true
     }
   ]
 }

@@ -1,14 +1,8 @@
 {
   "name": "suricate",
   "private": true,
-  "workspaces": [
-    "apps/foodtruck"
-  ],
   "scripts": {
-    "dev": "npm run dev -w apps/foodtruck",
-    "build": "npm run build -w apps/foodtruck",
-    "deploy": "npm run deploy -w apps/foodtruck",
-    "lint": "npm run lint --workspaces --if-present",
-    "open": "npm run open -w apps/foodtruck"
+    "dev": "npm run dev --prefix apps/sandwichs",
+    "deploy": "echo \"GENERER.sh n'est plus utile : le menu du food truck se modifie dans l'admin, rubrique Food truck.\""
   }
 }

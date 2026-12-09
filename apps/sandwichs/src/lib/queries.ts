@@ -1,6 +1,16 @@
 import 'server-only'
 import { and, asc, count, desc, eq, gte, inArray, ne, notInArray } from 'drizzle-orm'
-import { db, deliveryPoints, orderLines, orders, products, serviceDays, settings, type Settings } from './db'
+import {
+  db,
+  deliveryPoints,
+  foodtruckItems,
+  orderLines,
+  orders,
+  products,
+  serviceDays,
+  settings,
+  type Settings,
+} from './db'
 import type { HistoryOrder } from './order-history'
 import { addDays, orderableDays, parisNow } from './time'
 
@@ -19,6 +29,16 @@ export async function getMenu({ includeInactive = false } = {}) {
     .from(products)
     .where(includeInactive ? undefined : eq(products.active, true))
     .orderBy(asc(products.position), asc(products.id))
+}
+
+/** The food truck menu, in its order; the point of sale only gets the items on sale. */
+export async function getFoodtruckMenu({ includeInactive = false } = {}) {
+  const d = await db()
+  return d
+    .select()
+    .from(foodtruckItems)
+    .where(includeInactive ? undefined : eq(foodtruckItems.active, true))
+    .orderBy(asc(foodtruckItems.position), asc(foodtruckItems.id))
 }
 
 /** Delivery points, oldest first; the customer site only gets the active ones. */

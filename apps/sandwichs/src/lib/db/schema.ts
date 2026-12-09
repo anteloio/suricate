@@ -57,6 +57,31 @@ export const settings = pgTable('settings', {
   zoneCenterLat: doublePrecision('zone_center_lat').notNull().default(43.615512),
   zoneCenterLon: doublePrecision('zone_center_lon').notNull().default(7.054762),
   zoneRadiusKm: doublePrecision('zone_radius_km').notNull().default(4),
+  // Price of the food truck's formule (a burger, fries and a drink), see src/lib/foodtruck.ts.
+  foodtruckFormulaPriceCents: integer('foodtruck_formula_price_cents').notNull().default(1450),
+})
+
+// The food truck's point of sale (/foodtruck) is a separate menu: burgers sold at the truck, not
+// delivered. Edited in /admin/foodtruck. Sections are fixed: the formule is defined on them.
+export const FOODTRUCK_SECTIONS = [
+  'Burgers',
+  'Accompagnements',
+  'Boissons',
+  'Desserts',
+  'Supplement',
+  'Note de frais',
+] as const
+export type FoodtruckSection = (typeof FOODTRUCK_SECTIONS)[number]
+
+export const foodtruckItems = pgTable('foodtruck_items', {
+  id: serial('id').primaryKey(),
+  section: text('section').$type<FoodtruckSection>().notNull(),
+  name: text('name').notNull(),
+  priceCents: integer('price_cents').notNull(),
+  // Printed on the ticket with a checkbox each; the cashier unticks the ones the customer removes.
+  ingredients: jsonb('ingredients').$type<string[]>().notNull().default([]),
+  active: boolean('active').notNull().default(true),
+  position: integer('position').notNull().default(0),
 })
 
 export const orders = pgTable('orders', {
@@ -112,6 +137,7 @@ export const orderLines = pgTable('order_lines', {
 })
 
 export type Product = typeof products.$inferSelect
+export type FoodtruckItem = typeof foodtruckItems.$inferSelect
 export type DeliveryPointRow = typeof deliveryPoints.$inferSelect
 export type Settings = typeof settings.$inferSelect
 export type Order = typeof orders.$inferSelect

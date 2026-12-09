@@ -3,10 +3,11 @@
 import { useActionState } from 'react'
 import { login } from '../actions'
 
-export function LoginForm() {
+export function LoginForm({ next }: { next: string }) {
   const [state, action, pending] = useActionState(login, undefined)
   return (
     <form action={action} className='mt-6 space-y-3 text-left'>
+      <input type='hidden' name='next' value={next} />
       <label className='block'>
         <span className='label'>Mot de passe</span>
         <input
