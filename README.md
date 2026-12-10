@@ -7,7 +7,7 @@ live at **https://suricate.vercel.app** (Vercel, deployed on every push to `main
 - `/admin` — Bruno's admin: orders, open days, sandwich menu, **food truck menu**, delivery points,
   settings.
 - `/foodtruck` — the food truck's till, on the Android tablet: builds the order and prints the ticket
-  on the Bluetooth thermal printer through the RawBT app. Keeps working without network once opened.
+  on the Bluetooth thermal printer through the RawBT app. Opens and works without network.
 
 ```bash
 cd apps/sandwichs

@@ -23,7 +23,8 @@ const darkButton =
  * The food truck's till, on Bruno's Android tablet: tap items to build the order, untick the
  * ingredients the customer doesn't want, pick the payment, print the ticket on the Bluetooth
  * printer (RawBT app). Nothing is saved: the ticket is the only record. Once loaded it never
- * reloads or calls the server, so it keeps working when the truck's 4G drops.
+ * reloads or calls the server. It also opens with no network (Bruno turns the 4G off to save
+ * battery): the service worker public/foodtruck-sw.js keeps the page and the menu it last had.
  */
 export function PointOfSale({ menu, formulaPriceCents }: { menu: FoodtruckMenuItem[]; formulaPriceCents: number }) {
   const [items, setItems] = useState<TicketItem[]>([])
@@ -31,6 +32,7 @@ export function PointOfSale({ menu, formulaPriceCents }: { menu: FoodtruckMenuIt
   const [customerName, setCustomerName] = useState('')
   const [discount, setDiscount] = useState(false)
   const online = useOnline()
+  useOfflineCache()
 
   const amounts = ticketAmounts(items, formulaPriceCents, discount)
   const sections = [...new Set(menu.map((i) => i.section))]
@@ -261,3 +263,9 @@ function useOnline() {
   return online
 }
 
+/** Lets the till open with no network, see public/foodtruck-sw.js. */
+function useOfflineCache() {
+  useEffect(() => {
+    navigator.serviceWorker?.register('/foodtruck-sw.js', { scope: '/foodtruck' }).catch(() => {})
+  }, [])
+}

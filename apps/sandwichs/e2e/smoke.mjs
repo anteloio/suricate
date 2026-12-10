@@ -3,7 +3,7 @@
 // Usage: start the app (npm run dev), then: BASE_URL=http://localhost:3000 ADMIN_PASSWORD=admin node e2e/smoke.mjs
 // Opens the next delivery day as Bruno, places an order as a customer, marks it delivered, then
 // Bruno installs the admin app and shares the site's QR code, edits the food truck menu, and uses
-// the food truck's till on a tablet (and losing the network once it's open).
+// the food truck's till on a tablet (also with no network).
 //
 // RECORD_DIR=/some/dir  films the scenes as narrated videos (slower actions, visible cursor and
 //                       click highlights, a title card): one RECORD_DIR/NN-scene-title.mp4 per
@@ -521,7 +521,7 @@ try {
   await scene(
     till,
     'La caisse du food truck',
-    'Sur la tablette : commande, formule, ticket ; et ça continue sans réseau',
+    'Sur la tablette : commande, formule, ticket ; et ça marche aussi sans réseau',
     async () => {
       await type(till.locator('input[name=password]'), PASSWORD)
       await till.getByRole('button', { name: 'Se connecter' }).click()
@@ -558,8 +558,20 @@ try {
         throw new Error('no ticket offline')
       await offlinePreview.close()
       if (filming) await till.waitForTimeout(2000)
-      await tabletCtx.setOffline(false)
       step('till keeps working offline')
+
+      // 4G off from the start: the service worker opens the page it kept.
+      // (Under `npm run dev` the page shows but doesn't come alive: the dev client waits for its
+      // websocket. On a production build it works fully.)
+      await tabletCtx.setOffline(false)
+      const pageCached = () => till.evaluate(async () => !!(await caches.match('/foodtruck')))
+      for (let i = 0; i < 40 && !(await pageCached()); i++) await till.waitForTimeout(500)
+      await tabletCtx.setOffline(true)
+      await till.reload()
+      await till.getByRole('button', { name: 'Le Suricate', exact: true }).waitFor()
+      if (filming) await till.waitForTimeout(2000)
+      await tabletCtx.setOffline(false)
+      step('till opens offline')
     }
   )
   console.log('\nAll good.')

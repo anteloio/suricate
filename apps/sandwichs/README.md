@@ -36,8 +36,9 @@ when they order.
   (burger + accompagnement + boisson) applies by itself when it lowers the price. Its menu is the
   `foodtruck_items` table and the formule price `settings.foodtruck_formula_price_cents`, edited in
   `/admin/foodtruck` (names and ingredients: 16 characters max, to fit the ticket). Nothing is saved:
-  the ticket is the record. Once loaded it never reloads or calls the server, so it keeps working
-  without network ("Hors ligne" shows); it needs network to open. Tapping the logo, like "Nouvelle
+  the ticket is the record. Once loaded it never reloads or calls the server, and it opens with no
+  network too (Bruno turns the 4G off to save battery): `public/foodtruck-sw.js` keeps the page,
+  with the menu it last had, and its files. "Hors ligne" shows when there is no network. Tapping the logo, like "Nouvelle
   commande", clears the order. The menu is fresh each time the page opens. It is an installable app too, "Suricate Caisse"
   (`public/foodtruck-app/manifest.webmanifest`, scope `/foodtruck`).
 - **Two installable apps**, same icon, separate manifests and service workers, and each its own banner

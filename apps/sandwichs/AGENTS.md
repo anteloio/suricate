@@ -32,8 +32,10 @@ and the demo videos run in a phone viewport (390×844).
 
 The food truck's till `/foodtruck` is the exception: it runs on an Android tablet in the truck and
 prints on a Bluetooth thermal printer through the RawBT app (`src/lib/foodtruck.ts` builds the
-ticket). Once loaded it must keep working without network: no reload, no server call (no
-service worker either: the user chose to keep it simple; it needs network to open). Nothing is saved on the server; the printed ticket is the record.
+ticket). It must work with no network, Bruno turns the tablet's 4G off to save battery: once
+loaded, no reload and no server call; and to open, `public/foodtruck-sw.js` keeps the page (with
+the menu it last had) and its files. (The old app had a "download offline version" button instead;
+the service worker replaces it, with nothing for Bruno to do.) Nothing is saved on the server; the printed ticket is the record.
 
 ## Show visual changes as a video
 
@@ -61,6 +63,9 @@ admin, WhatsApp message), film the scene that shows it and show only that video 
   PID with `ss -ltnp | grep :3100` and `kill <pid>`.
 - **Testing a production build** (`npm run build && npm start`): set `ADMIN_PASSWORD` and
   `SESSION_SECRET` in the environment, or login fails.
+- **Till reopened offline under `npm run dev`**: the cached `/foodtruck` page shows but doesn't
+  hydrate (the dev client waits for its websocket), so buttons do nothing. Test that on a
+  production build; the e2e scene only checks that the page shows.
 
 ## Online payments (SumUp)
 
