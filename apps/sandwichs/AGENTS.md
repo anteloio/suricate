@@ -61,6 +61,10 @@ admin, WhatsApp message), film the scene that shows it and show only that video 
   make mp4 (no x264) but can extract frames to check: `ffmpeg-linux -ss 5 -i scene.webm -frames:v 1 f.png`.
 - **Stopping a server**: never `pkill -f <pattern>`, it can match and kill your own shell. Find the
   PID with `ss -ltnp | grep :3100` and `kill <pid>`.
+- **Editing images (app icons…)**: the system Python has no Pillow and `uv` needs mise:
+  `mise x uv@0.13.12 -- uv run --with pillow --with numpy python script.py`. The app icons
+  (`public/*-app/`, the same in all three, plus `src/app/favicon.ico`) are the "S" of the
+  `public/suricate.png` logo under its cloche, white on #171717.
 - **Testing a production build** (`npm run build && npm start`): set `ADMIN_PASSWORD` and
   `SESSION_SECRET` in the environment, or login fails.
 - **Till reopened offline under `npm run dev`**: the cached `/foodtruck` page shows but doesn't
