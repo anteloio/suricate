@@ -1,3 +1,4 @@
+import { ClosedMenuNotice } from '@/components/closed-menu-notice'
 import { CustomerInstallBanner } from '@/components/customer-install-banner'
 import { OrderForm } from '@/components/order-form'
 import { PageTitle } from '@/components/page-title'
@@ -16,9 +17,18 @@ export default async function HomePage() {
   // No delivery point: nothing can be ordered, same as no open day.
   const days = points.length > 0 ? openDays : []
   const cutoff = formatCutoff(settings.cutoffMinutes)
+  const menuProducts = menu.map(({ id, category, name, description, priceCents, variants, active }) => ({
+    id,
+    category,
+    name,
+    description,
+    priceCents,
+    variants,
+    active,
+  }))
 
   return (
-    <main className='mx-auto max-w-2xl px-4 pt-6 pb-40'>
+    <main className={`mx-auto max-w-2xl px-4 pt-6 ${days.length === 0 ? 'pb-12' : 'pb-40'}`}>
       <CustomerInstallBanner />
       <PageTitle
         title='Nos sandwichs'
@@ -33,23 +43,10 @@ export default async function HomePage() {
       />
 
       {days.length === 0 ? (
-        <section className='mt-10 rounded-2xl border border-neutral-200 bg-white p-6 text-center'>
-          <p className='text-lg font-medium'>Pas de livraison prévue pour le moment.</p>
-          <p className='mt-1 text-neutral-600'>
-            Revenez bientôt : les prochains jours de livraison seront ouverts ici.
-          </p>
-        </section>
+        <ClosedMenuNotice menu={menuProducts} formulePriceCents={settings.formulePriceCents} />
       ) : (
         <OrderForm
-          menu={menu.map(({ id, category, name, description, priceCents, variants, active }) => ({
-            id,
-            category,
-            name,
-            description,
-            priceCents,
-            variants,
-            active,
-          }))}
+          menu={menuProducts}
           days={days.map((date) => ({ date, label: relativeDay(date) }))}
           rules={{
             formulePriceCents: settings.formulePriceCents,

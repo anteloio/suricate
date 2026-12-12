@@ -16,6 +16,7 @@ import { CART_EVENT, CART_KEY } from '@/lib/cart-storage'
 import { type DeliveryPoint } from '@/lib/delivery-points'
 import { formatEuros } from '@/lib/money'
 import { addToHistory, ORDER_HISTORY_KEY, parseHistory } from '@/lib/order-history'
+import { Counter, ProductSection, splitMenuByCategory } from './menu-sections'
 
 type Day = { date: string; label: string }
 
@@ -187,9 +188,7 @@ export function OrderForm({
     }
   }
 
-  const sandwiches = menu.filter((p) => p.category === 'sandwich')
-  const drinks = menu.filter((p) => p.category === 'boisson')
-  const desserts = menu.filter((p) => p.category === 'dessert')
+  const { sandwiches, drinks, desserts } = splitMenuByCategory(menu)
 
   const lineKey = (l: PricedLine) => `${l.kind}:${l.productId}:${l.variant}:${l.drinkId}:${l.drinkVariant}`
   const formuleLines = priced.lines.filter((l) => l.kind === 'formule')
@@ -475,93 +474,5 @@ function Field({ label, hint, children }: { label: string; hint?: string; childr
       <div className='mt-1'>{children}</div>
       {hint && <span className='mt-1 block text-xs text-neutral-500'>{hint}</span>}
     </label>
-  )
-}
-
-/** One counter per flavor when the product has variants (e.g. "Oasis · Cassis"). */
-function choices(product: MenuProduct) {
-  return product.variants.length ? product.variants : [null]
-}
-
-function ProductSection({
-  title,
-  products,
-  quantities,
-  onChange,
-}: {
-  title: string
-  products: MenuProduct[]
-  quantities: Map<string, number>
-  onChange: (productId: number, variant: string | null, delta: number) => void
-}) {
-  if (products.length === 0) return null
-  return (
-    <section>
-      <h2 className='section-title'>{title}</h2>
-      <ul className='mt-3 divide-y divide-neutral-200 rounded-2xl bg-white ring-1 ring-neutral-200'>
-        {products.map((p) => (
-          <li key={p.id} className='px-4 py-3'>
-            <div className='flex items-start justify-between gap-4'>
-              <div>
-                <p className='font-semibold'>{p.name}</p>
-                {p.description && <p className='text-sm text-neutral-500'>{p.description}</p>}
-                <p className='mt-1 font-semibold tabular-nums'>{formatEuros(p.priceCents)}</p>
-              </div>
-              {p.variants.length === 0 && (
-                <Counter
-                  name={p.name}
-                  quantity={quantities.get(cartItemKey({ productId: p.id, variant: null })) ?? 0}
-                  onChange={(delta) => onChange(p.id, null, delta)}
-                />
-              )}
-            </div>
-            {p.variants.length > 0 && (
-              <ul className='mt-2 space-y-2'>
-                {choices(p).map((variant) => (
-                  <li key={variant} className='flex items-center justify-between gap-4 pl-3'>
-                    <span className='text-neutral-700'>{variant}</span>
-                    <Counter
-                      name={`${p.name} ${variant}`}
-                      quantity={quantities.get(cartItemKey({ productId: p.id, variant })) ?? 0}
-                      onChange={(delta) => onChange(p.id, variant, delta)}
-                    />
-                  </li>
-                ))}
-              </ul>
-            )}
-          </li>
-        ))}
-      </ul>
-    </section>
-  )
-}
-
-/** Uber Eats-style counter: a single "+" until the item is in the cart, then − n +. */
-function Counter({ name, quantity, onChange }: { name: string; quantity: number; onChange: (delta: number) => void }) {
-  if (quantity === 0) {
-    return (
-      <button type='button' className='qty shrink-0' aria-label={`Ajouter ${name}`} onClick={() => onChange(1)}>
-        +
-      </button>
-    )
-  }
-  return (
-    <div className='flex shrink-0 items-center gap-2'>
-      <button type='button' className='qty' aria-label={`Retirer ${name}`} onClick={() => onChange(-1)}>
-        −
-      </button>
-      <span className='w-5 text-center font-semibold tabular-nums' aria-label={`Quantité ${name}`}>
-        {quantity}
-      </span>
-      <button
-        type='button'
-        className='qty'
-        aria-label={`Ajouter ${name}`}
-        disabled={quantity >= MAX_QUANTITY}
-        onClick={() => onChange(1)}
-      >
-        +
-      </button>
-    </div>
   )
 }

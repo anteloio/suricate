@@ -9,6 +9,8 @@ when they order.
   money, by `priceCart` in `src/lib/cart.ts` (same greedy rule as the food truck's
   till, `src/lib/foodtruck.ts`, recomputed by the server on every order). Then first name,
   phone, a delivery point picked from a list, then payment. Confirmation page `/commande/<code>`.
+  When no delivery day is currently open, a "Voir le menu" button still lets customers browse the
+  read-only menu.
 - **Order numbers** (`src/lib/order-number.ts`): delivery day + sequence of that day,
   `20261127-001`, given when the order is paid (no gaps in Bruno's list). URLs and "Mes commandes"
   keep the random 5-character `code`, so nobody can browse other people's orders.

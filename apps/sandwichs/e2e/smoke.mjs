@@ -414,6 +414,50 @@ try {
     step('"Mes commandes" shows it delivered')
   })
 
+  // Close all open days so the customer site has no delivery scheduled.
+  await admin.goto(`${BASE}/admin/jours`)
+  while ((await admin.getByRole('button', { name: 'Ouvert ✓' }).count()) > 0) {
+    const openBtn = admin.getByRole('button', { name: 'Ouvert ✓' }).first()
+    const before = await admin.getByRole('button', { name: 'Ouvert ✓' }).count()
+    await openBtn.click()
+    for (let i = 0; i < 20 && (await admin.getByRole('button', { name: 'Ouvert ✓' }).count()) === before; i++) {
+      await admin.waitForTimeout(200)
+    }
+  }
+  await shop.goto(BASE)
+  await scene(
+    shop,
+    'Voir le menu sans livraison',
+    'Même sans livraison prévue, le client peut consulter la carte',
+    async () => {
+      await shop.getByText('Pas de livraison prévue pour le moment.').waitFor()
+      if ((await shop.getByText('Le Poulet Mayo').count()) !== 0)
+        throw new Error('menu should be collapsed until "Voir le menu" is tapped')
+      if (filming) await shop.waitForTimeout(800)
+      await shop.getByRole('button', { name: 'Voir le menu', exact: true }).click()
+      await shop.getByText('Le Poulet Mayo').waitFor()
+      await shop.getByText('Pomme · Cassis · Framboise').waitFor()
+      await shop.getByText('Chocolat · Vanille').waitFor()
+      if ((await shop.getByRole('button', { name: /^Ajouter / }).count()) !== 0)
+        throw new Error('read-only menu should not show add buttons')
+      await shot(shop, 'client-closed-menu')
+      if (filming) {
+        await shop.waitForTimeout(900)
+        await shop.getByRole('heading', { name: 'Boissons' }).scrollIntoViewIfNeeded()
+        await shop.waitForTimeout(1000)
+        await shop.getByRole('heading', { name: 'Desserts' }).scrollIntoViewIfNeeded()
+        await shop.waitForTimeout(1000)
+        await shop.getByRole('button', { name: 'Masquer le menu', exact: true }).scrollIntoViewIfNeeded()
+        await shop.waitForTimeout(600)
+      }
+      await shop.getByRole('button', { name: 'Masquer le menu', exact: true }).click()
+      await shop.getByRole('button', { name: 'Voir le menu', exact: true }).waitFor()
+      if ((await shop.getByText('Le Poulet Mayo').count()) !== 0)
+        throw new Error('menu should collapse again after "Masquer le menu"')
+      step('closed site: "Voir le menu" reveals the read-only menu')
+    }
+  )
+
   // --- Bruno on his phone: installs the admin app, shares the QR code ---
   const qr = await fetch(`${BASE}/qr`)
   const qrBytes = new Uint8Array(await qr.arrayBuffer())
