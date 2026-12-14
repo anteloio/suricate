@@ -22,7 +22,9 @@ when they order.
   `SUMUP_API_KEY` (local, e2e, demo) payments are simulated and always succeed. Runbook: `docs/sumup.md`.
 - **Mes commandes** `/mes-commandes`: the codes of the orders placed on a phone are kept in its
   localStorage (`src/lib/order-history.ts`); the page asks `POST /api/commandes/historique` for
-  the current state of those codes only (no accounts, no listing of other orders).
+  the current state of those codes only (no accounts, no listing of other orders). While a
+  confirmed order is upcoming, a green banner at the top of `/` also links straight to its
+  confirmation page `/commande/<code>`.
 - **Delivery points** live in the `delivery_points` table and Bruno edits them in `/admin/livraison` (name, address, optional Google Maps link pasted by hand; no Google API). A point is never deleted, only made inactive: orders keep its id. The admin's Maps link is the pasted one, else a search of the address.
 - **Bruno's area** `/admin` (password): orders per day with production totals and payment
   breakdown, "Livrée" button (marks the order delivered, then opens WhatsApp on Bruno's phone

@@ -322,13 +322,14 @@ try {
       // Without SUMUP_API_KEY the payment is simulated: "Payer" leads straight back to the paid order.
       await bar.getByRole('button', { name: 'Payer' }).click()
       await shop.waitForURL(/\/commande\/[A-Z0-9]{5}\?nouvelle=1/, { timeout: 15000 })
-      await shop.getByText('Paiement reçu, votre commande est bien enregistrée').waitFor()
+      await shop.getByText('Commande confirmée !', { exact: true }).waitFor()
+      await shop.getByText('Merci Marie, votre paiement est validé', { exact: false }).waitFor()
       await shop.getByText('Payée en ligne').waitFor()
       code = shop.url().match(/commande\/([A-Z0-9]{5})/)[1]
       // Paid: the order gets its number, delivery day + sequence ("20261127-001").
       const title = await shop.getByRole('heading', { name: /^Commande \d{8}-\d{3}$/ }).textContent()
       number = title.replace('Commande ', '')
-      // Just paid, not being prepared yet: the green message is enough, no status pill.
+      // Just paid, not being prepared yet: the green confirmation card is enough, no status pill.
       if ((await shop.getByText('En préparation', { exact: true }).count()) !== 0)
         throw new Error('a paid order should not say "En préparation"')
       await shot(shop, 'client-confirmation')
@@ -337,19 +338,30 @@ try {
   )
 
   await scene(shop, 'Mes commandes', 'Le téléphone du client garde ses commandes', async () => {
-    await shop.getByRole('link', { name: 'Mes commandes' }).click()
+    await shop.locator('header').getByRole('link', { name: 'Mes commandes' }).click()
     await shop.waitForURL(/\/mes-commandes$/)
     const mine = shop.getByRole('link').filter({ hasText: number })
     await mine.getByText('Confirmée').waitFor()
-    if (filming) await shop.waitForTimeout(1200)
+    if (filming) await shop.waitForTimeout(1000)
+    // Reopening from "Mes commandes" (without ?nouvelle=1) still shows the clear confirmation card.
+    await mine.click()
+    await shop.waitForURL(new RegExp(`/commande/${code}$`))
+    await shop.getByText('Commande confirmée !', { exact: true }).waitFor()
+    if (filming) await shop.waitForTimeout(1000)
     // Only the codes sent are returned; anything else is refused.
     const bad = await shop.request.post(`${BASE}/api/commandes/historique`, { data: { codes: ['*'] } })
     if (bad.status() !== 400) throw new Error(`history endpoint accepted a bad code (${bad.status()})`)
-    step('order listed in "Mes commandes" as "Confirmée"')
+    step('order listed in "Mes commandes" as "Confirmée" and keeps confirmation card')
   })
 
-  await scene(shop, 'Le client revient', 'Ses coordonnées sont déjà là : il n’a plus qu’à confirmer', async () => {
+  await scene(shop, 'Le client revient', 'Il retrouve sa commande confirmée et ses coordonnées', async () => {
     await shop.goto(BASE)
+    // Home page reminds the customer of their upcoming confirmed order.
+    const activeBanner = shop.getByRole('link', { name: /Commande confirmée pour demain/ })
+    await activeBanner.waitFor()
+    await shot(shop, 'client-home-active-order')
+    if (filming) await shop.waitForTimeout(1200)
+    step('home page shows upcoming confirmed order banner')
     await shop.getByRole('button', { name: 'Ajouter Le Tomate Mozza', exact: true }).click()
     await shop.getByRole('button', { name: 'Ajouter Coca Cola', exact: true }).click()
     await bar.getByRole('button', { name: 'Voir le panier' }).click()

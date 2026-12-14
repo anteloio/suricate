@@ -1,3 +1,4 @@
+import { CheckCircle2 } from 'lucide-react'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { PageTitle } from '@/components/page-title'
@@ -6,19 +7,19 @@ import { formatEuros } from '@/lib/money'
 import { orderLabel } from '@/lib/order-number'
 import { syncPayment } from '@/lib/orders'
 import { getOrderByCode, getSettings } from '@/lib/queries'
-import { formatDay } from '@/lib/time'
+import { formatDay, relativeDay } from '@/lib/time'
 
 export const dynamic = 'force-dynamic'
 
-export default async function OrderPage({ params, searchParams }: PageProps<'/commande/[code]'>) {
+export default async function OrderPage({ params }: PageProps<'/commande/[code]'>) {
   const { code } = await params
-  const { nouvelle } = await searchParams
   const [found, settings] = await Promise.all([getOrderByCode(code), getSettings()])
   if (!found) notFound()
   const { lines } = found
   // Back from SumUp's page (or the webhook hasn't arrived yet): ask SumUp whether it is paid.
   const order = await syncPayment(found.order)
   const unpaid = order.status === 'a_payer'
+  const firstName = order.customerName.trim().split(/\s+/)[0]
 
   return (
     <main className='mx-auto max-w-2xl px-4 pt-6 pb-12'>
@@ -49,12 +50,19 @@ export default async function OrderPage({ params, searchParams }: PageProps<'/co
           )}
         </div>
       )}
-      {nouvelle && !unpaid && (
-        <p className='mt-6 rounded-2xl bg-green-50 px-4 py-4 text-center text-green-900 ring-1 ring-green-200'>
-          Merci {order.customerName.split(' ')[0]} ! Paiement reçu, votre commande est bien enregistrée.
-          <br />
-          Gardez cette page : elle affiche l’état de votre commande.
-        </p>
+      {order.status === 'confirmee' && (
+        <section
+          role='status'
+          className='mt-6 flex flex-col items-center rounded-2xl bg-green-50 px-5 py-5 text-center text-green-950 ring-1 ring-green-200'
+        >
+          <CheckCircle2 className='size-10 text-green-600' strokeWidth={2} aria-hidden />
+          <p className='mt-2 text-lg font-semibold'>Commande confirmée !</p>
+          <p className='mt-1 text-sm text-green-900'>
+            Merci {firstName}, votre paiement est validé. Bruno a bien reçu votre commande pour{' '}
+            <strong>{relativeDay(order.serviceDate).toLowerCase()}</strong> ({settings.deliveryWindow}) et vous
+            préviendra sur WhatsApp à l’arrivée.
+          </p>
+        </section>
       )}
       <section className='card mt-6 space-y-4'>
         <p className='text-neutral-700'>
@@ -92,7 +100,11 @@ export default async function OrderPage({ params, searchParams }: PageProps<'/co
       </section>
       {order.status === 'confirmee' && (
         <p className='mt-6 text-center text-sm text-neutral-500'>
-          Vous recevrez un message WhatsApp dès que votre commande sera arrivée.
+          Retrouvez cette commande à tout moment dans{' '}
+          <Link href='/mes-commandes' className='font-medium text-neutral-700 underline'>
+            Mes commandes
+          </Link>
+          .
         </p>
       )}
       <p className='mt-8 text-center'>
