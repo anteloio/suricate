@@ -7,7 +7,7 @@ import { formatEuros } from '@/lib/money'
 import { orderLabel } from '@/lib/order-number'
 import { syncPayment } from '@/lib/orders'
 import { getOrderByCode, getSettings } from '@/lib/queries'
-import { formatDay, relativeDay } from '@/lib/time'
+import { formatDay } from '@/lib/time'
 
 export const dynamic = 'force-dynamic'
 
@@ -58,9 +58,8 @@ export default async function OrderPage({ params }: PageProps<'/commande/[code]'
           <CheckCircle2 className='size-10 text-green-600' strokeWidth={2} aria-hidden />
           <p className='mt-2 text-lg font-semibold'>Commande confirmée !</p>
           <p className='mt-1 text-sm text-green-900'>
-            Merci {firstName}, votre paiement est validé. Bruno a bien reçu votre commande pour{' '}
-            <strong>{relativeDay(order.serviceDate).toLowerCase()}</strong> ({settings.deliveryWindow}) et vous
-            préviendra sur WhatsApp à l’arrivée.
+            Merci {firstName}, votre paiement est bien validé. Vous recevrez un WhatsApp une fois votre commande
+            livrée.
           </p>
         </section>
       )}

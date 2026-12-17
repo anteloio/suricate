@@ -37,22 +37,24 @@ loaded, no reload and no server call; and to open, `public/foodtruck-sw.js` keep
 the menu it last had) and its files. (The old app had a "download offline version" button instead;
 the service worker replaces it, with nothing for Bruno to do.) Nothing is saved on the server; the printed ticket is the record.
 
-## Show visual changes as a video
+## Show visual changes (screenshots by default, video for flows)
 
 The user doesn't read the code. After **any** change that is visible in the UI (customer site,
-admin, WhatsApp message), film the scene that shows it and show only that video in the chat:
+admin, WhatsApp message), show what changed in the chat:
 
-1. Update `e2e/smoke.mjs` so the flow covers the change: adjust the scene where it happens, or
-   add a `scene(...)` (its title and description are the video's French title card). Keep the
-   test passing without `RECORD_DIR`, too.
-2. Run `npm run demo -- <scene number or word from its title>` (e.g. `npm run demo -- 9` or
-   `npm run demo -- qr`). It starts a dev server on port 3100 with a fresh, empty database,
-   plays the whole flow (later scenes need earlier data) and films only the chosen scenes, each as
-   `.data/demo/NN-scene-title.mp4`. The paths are printed with 🎬.
-3. Embed only the relevant video(s) in your reply with the absolute path
-   (`![Demo](/abs/path/.data/demo/09-....mp4)`) and say in a few words what it shows. Check a
-   few frames yourself first (e.g.
-   `ffmpeg -i video.mp4 -vf fps=1/2,scale=200:-1,tile=6x2 -frames:v 1 sheet.png`).
+- **Screenshots (default)**: for copy, styling, layout, or single-screen changes. Much faster and
+  sharper than video, with no `ffmpeg` needed.
+  1. Update `e2e/smoke.mjs` so the flow asserts the change and takes a `shot(page, '<name>')` of
+     the affected screen. Keep the test passing without `SCREENSHOTS_DIR` or `RECORD_DIR`, too.
+  2. Run `npm run shots`. It starts a dev server on port 3100 with a fresh, empty database, runs
+     the whole e2e flow at full speed, and writes `.data/shots/<name>.png`.
+  3. Inspect the PNG yourself (`read_file`), then embed only the relevant screenshot(s) in your
+     reply with the absolute path (`![Caption](/abs/path/.data/shots/<name>.png)`) and a brief
+     note explaining what changed.
+- **Video (`npm run demo -- <scene>`)**: only when motion or interaction genuinely matters
+  (multi-step flows, transitions, offline behavior) or when the user asks for one. It runs the
+  same flow on port 3100 and films only the chosen scene(s) into `.data/demo/NN-scene-title.mp4`
+  (or `.webm` when system `ffmpeg` is missing); check a few frames yourself first.
 
 ## Gotchas (problems already hit, with their workaround)
 

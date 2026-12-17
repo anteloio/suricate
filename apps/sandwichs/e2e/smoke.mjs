@@ -23,9 +23,9 @@ const RECORD = process.env.RECORD_DIR
 const PHONE = { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }
 
 const browser = await chromium.launch({ channel: 'chrome', headless: true, slowMo: RECORD ? 350 : 0 })
-// Hides the Next.js dev-mode badge so it doesn't appear in recordings.
+// Hides the Next.js dev-mode badge so it doesn't appear in screenshots or recordings.
 const hideDevBadge = (target) =>
-  RECORD &&
+  (RECORD || SHOTS) &&
   target.addInitScript(() =>
     document.addEventListener('DOMContentLoaded', () =>
       document.head.append(
@@ -129,6 +129,7 @@ function fakeShareSheet() {
 
 try {
   if (RECORD) mkdirSync(RECORD, { recursive: true })
+  if (SHOTS) mkdirSync(SHOTS, { recursive: true })
 
   // --- Bruno opens tomorrow ---
   const adminCtx = await browser.newContext(PHONE)
@@ -323,7 +324,12 @@ try {
       await bar.getByRole('button', { name: 'Payer' }).click()
       await shop.waitForURL(/\/commande\/[A-Z0-9]{5}\?nouvelle=1/, { timeout: 15000 })
       await shop.getByText('Commande confirmée !', { exact: true }).waitFor()
-      await shop.getByText('Merci Marie, votre paiement est validé', { exact: false }).waitFor()
+      await shop
+        .getByText(
+          'Merci Marie, votre paiement est bien validé. Vous recevrez un WhatsApp une fois votre commande livrée.',
+          { exact: true }
+        )
+        .waitFor()
       await shop.getByText('Payée en ligne').waitFor()
       code = shop.url().match(/commande\/([A-Z0-9]{5})/)[1]
       // Paid: the order gets its number, delivery day + sequence ("20261127-001").
